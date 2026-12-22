@@ -12,4 +12,4 @@ WORKDIR /app
 COPY --from=build /app/target/classrescue-backend-1.0.0.jar app.jar
 ENV PORT=8080
 EXPOSE 8080
-ENTRYPOINT ["sh", "-c", "java -Dserver.port=${PORT} -jar app.jar"]
+ENTRYPOINT ["sh", "-c", "java -XX:MaxRAMPercentage=75.0 -Dserver.address=0.0.0.0 -Dserver.port=${PORT} -jar app.jar"]

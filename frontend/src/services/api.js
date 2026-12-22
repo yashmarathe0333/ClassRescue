@@ -2,7 +2,7 @@ const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
 async function request(path, options = {}) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), options.timeout || 20000);
+  const timeout = setTimeout(() => controller.abort(), options.timeout || 65000);
 
   try {
     const response = await fetch(`${BASE_URL}${path}`, {
