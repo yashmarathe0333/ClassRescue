@@ -11,6 +11,6 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: CORS_ALLOWED_ORIGINS
-        value: https://your-classrescue-app.vercel.app
+        value: https://classrescue-alpha.vercel.app
       - key: PERSISTENCE_MODE
         value: in-memory
