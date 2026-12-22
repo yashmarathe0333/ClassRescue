@@ -8,6 +8,17 @@ Built for **AIgnite 2026**, organised by **ACES, Department of Computer Engineer
 
 ---
 
+## Live Deployment
+
+- **Frontend (Vercel):** https://classrescue-alpha.vercel.app
+- **Backend API (Render):** https://classrescue-backend.onrender.com
+- **Health Check:** https://classrescue-backend.onrender.com/api/health
+- **GitHub Repository:** https://github.com/yashmarathe0333/ClassRescue
+
+> **Demo Persistence Note:** The deployed backend currently uses an atomic in-memory repository seeded with the official AIgnite 2026 baseline timetable. Changes persist across page refreshes while the server is running, and reset on backend restarts or redeployments.
+
+---
+
 ## Problem Statement
 
 Unexpected college timetable disruptions — sudden faculty leave, classroom maintenance, or laboratory PC outages — force coordinators to manually search for replacements while risking double-booked teachers, overlapping student batches, double-booked rooms, or assigning lab practicals to ordinary classrooms.
