@@ -93,17 +93,24 @@ export default function About({ timetable, health, backendError, onUndo, onReset
           </div>
         </div>
 
-        {/* Live backend metadata */}
-        <div className="card p-5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
-          <div className="flex items-center gap-2">
-            <Server className="w-4 h-4 text-slate-400" />
-            <span>
-              Backend Status: <strong className="text-emerald-700">{health?.status || 'Connecting...'}</strong>
-              {' • '}
-              Mode: <strong>{health?.persistenceMode || 'in-memory'}</strong>
-            </span>
+        {/* Live backend metadata & persistence transparency */}
+        <div className="card p-5 space-y-3 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Server className="w-4 h-4 text-slate-400" />
+              <span>
+                Backend Status: <strong className="text-emerald-700">{health?.status || 'Connecting...'}</strong>
+                {' • '}
+                Storage: <strong>{health?.persistenceMode || 'in-memory'}</strong>
+              </span>
+            </div>
+            <span className="font-semibold text-[#101828]">Created by Yash Marathe | SY A</span>
           </div>
-          <span className="font-semibold text-[#101828]">Created by Yash Marathe | SY A</span>
+          <p className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200/70 rounded-xl px-3.5 py-2.5 leading-relaxed">
+            <strong>Demo Persistence Note:</strong> This deployment uses an atomic in-memory repository
+            seeded with the official AIgnite 2026 baseline timetable so judges can test immediately
+            with zero database latency. Changes reset if the backend server restarts or redeploys.
+          </p>
         </div>
       </div>
     </AppLayout>

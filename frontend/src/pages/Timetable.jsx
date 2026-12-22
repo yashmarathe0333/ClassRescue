@@ -7,12 +7,15 @@ import {
   AlertTriangle,
   GitCompare,
   Sparkles,
+  Megaphone,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AppLayout } from '../components/layout/AppLayout';
 import { TimetableGrid } from '../components/timetable/TimetableGrid';
 import { SessionModal } from '../components/timetable/SessionModal';
 import { AddSessionModal } from '../components/timetable/AddSessionModal';
+import { NoticeCard } from '../components/notices/NoticeCard';
+import { Modal } from '../components/common/Modal';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { api } from '../services/api';
 import { useToast } from '../components/common/Toast';
@@ -35,7 +38,28 @@ export default function Timetable({
   const [selectedSession, setSelectedSession] = useState(null);
   const [addOpen, setAddOpen] = useState(false);
   const [validating, setValidating] = useState(false);
+  const [noticesOpen, setNoticesOpen] = useState(false);
+  const [notices, setNotices] = useState([]);
+  const [loadingNotices, setLoadingNotices] = useState(false);
   const { showToast } = useToast();
+
+  const modifiedCount = useMemo(
+    () => (timetable?.currentSessions || []).filter((s) => s.modified).length,
+    [timetable]
+  );
+
+  const handleOpenNotices = async () => {
+    setNoticesOpen(true);
+    setLoadingNotices(true);
+    try {
+      const res = await api.generateNotices({});
+      setNotices(res.notices || []);
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setLoadingNotices(false);
+    }
+  };
 
   const filteredSessions = useMemo(() => {
     const src = showOriginal ? timetable?.originalSessions || [] : timetable?.currentSessions || [];
@@ -112,7 +136,16 @@ export default function Timetable({
             )}
             <span className="font-medium">{timetable.validationResult.summary}</span>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {modifiedCount > 0 && (
+              <button
+                onClick={handleOpenNotices}
+                className="btn-secondary !py-1.5 !px-3 !text-xs border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+              >
+                <Megaphone className="w-3.5 h-3.5" />
+                View Notices ({modifiedCount})
+              </button>
+            )}
             <button
               onClick={handleValidate}
               disabled={validating}
@@ -266,6 +299,28 @@ export default function Timetable({
         resources={resources}
         onSubmit={handleAddSession}
       />
+
+      <Modal
+        open={noticesOpen}
+        onClose={() => setNoticesOpen(false)}
+        title="Committed Student Notices"
+        subtitle="Generated strictly from validated timetable changes"
+        maxWidth="max-w-xl"
+      >
+        {loadingNotices ? (
+          <LoadingSpinner label="Generating notices..." />
+        ) : notices.length === 0 ? (
+          <p className="text-xs text-slate-500 text-center py-6">
+            No modified sessions require student notices right now.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {notices.map((n) => (
+              <NoticeCard key={n.id} notice={n} />
+            ))}
+          </div>
+        )}
+      </Modal>
     </AppLayout>
   );
 }

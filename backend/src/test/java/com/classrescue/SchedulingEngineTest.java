@@ -298,6 +298,30 @@ class SchedulingEngineTest {
                 "Unlisted availability for Room 301 must NOT be assumed free");
     }
 
+    @Test
+    void test15_fuzzyTypoHandling() {
+        DisruptionRequest typo1 = parser.parse(
+                "Patl sir is on leav after 11",
+                repository.getAllResources(),
+                repository.getCurrentSessions()
+        );
+        assertFalse(typo1.isAmbiguous());
+        assertEquals(ResourceType.TEACHER, typo1.getResourceType());
+        assertEquals("Patil", typo1.getResourceName());
+        assertEquals(DisruptionType.LEAVE, typo1.getDisruptionType());
+        assertEquals("11:00", typo1.getStartTime());
+
+        DisruptionRequest typo2 = parser.parse(
+                "Lab 2 pcs down tday",
+                repository.getAllResources(),
+                repository.getCurrentSessions()
+        );
+        assertFalse(typo2.isAmbiguous());
+        assertEquals(ResourceType.LAB, typo2.getResourceType());
+        assertEquals("Lab 2", typo2.getResourceName());
+        assertEquals(DisruptionScope.FULL_DAY, typo2.getScope());
+    }
+
     private TimetableSession findSession(List<TimetableSession> sessions, String classGroup, String subject) {
         return sessions.stream()
                 .filter(s -> s.getClassGroup().equalsIgnoreCase(classGroup) && s.getSubject().equalsIgnoreCase(subject))

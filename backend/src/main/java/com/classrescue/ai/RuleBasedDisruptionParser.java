@@ -44,12 +44,17 @@ public class RuleBasedDisruptionParser {
         // 1. Detect disruption type
         req.setDisruptionType(detectDisruptionType(lower));
 
-        // 2. Match known resources against dataset (exact/canonical matching only — never invent!)
+        // 2. Match known resources against dataset (exact/canonical matching first, then strict fuzzy typo match)
         List<Resource> matchedResources = findMatchingResources(lower, knownResources);
 
         // 3. Support subject-referenced lab/room disruptions (e.g., "DBMS lab is unavailable today")
         if (matchedResources.isEmpty()) {
             matchedResources = findResourcesBySubjectReference(lower, knownResources, currentSessions);
+        }
+
+        // 3b. Conservative typo fallback for known teacher names (e.g., "Patl", "Deshmuk", "Kulkarn")
+        if (matchedResources.isEmpty()) {
+            matchedResources = findFuzzyTeacherMatches(lower, knownResources);
         }
 
         // Check if message mentions an unknown teacher/room explicitly
@@ -88,9 +93,8 @@ public class RuleBasedDisruptionParser {
         req.setResourceType(resource.getType());
         req.setResourceName(resource.getName());
 
-        // 4. Parse time / scope
-        boolean fullDay = lower.contains("today") || lower.contains("all day") || lower.contains("full day")
-                || lower.contains("entire day") || lower.contains("whole day") || lower.contains("for the day");
+        // 4. Parse time / scope (handles common typos like "tday", "tody")
+        boolean fullDay = lower.matches(".*\\b(today|tday|tody|all day|full day|entire day|whole day|for the day)\\b.*");
 
         Matcher betweenMatcher = BETWEEN_PATTERN.matcher(lower);
         Matcher afterMatcher = AFTER_PATTERN.matcher(lower);
@@ -149,16 +153,16 @@ public class RuleBasedDisruptionParser {
     }
 
     private DisruptionType detectDisruptionType(String lower) {
-        if (lower.matches(".*\\b(pc|pcs|computer|computers|projector|network|wifi|internet|system|power|ac|broken|down|crash|not working|technical|issue|fault)\\b.*")) {
+        if (lower.matches(".*\\b(pc|pcs|computer|computers|projector|network|wifi|internet|system|power|ac|broken|brokn|down|crash|not working|not wrking|technical|issue|fault)\\b.*")) {
             return DisruptionType.TECHNICAL_ISSUE;
         }
-        if (lower.matches(".*\\b(maintenance|repair|cleaning|renovation|inspection)\\b.*")) {
+        if (lower.matches(".*\\b(maintenance|maintanance|maintenace|repair|cleaning|renovation|inspection)\\b.*")) {
             return DisruptionType.MAINTENANCE;
         }
-        if (lower.matches(".*\\b(leave|absent|sick|medical|emergency|off|won't be available|will not be available|not coming|not available|out of station)\\b.*")) {
+        if (lower.matches(".*\\b(leave|leav|absent|absnt|sick|medical|emergency|off|won't be available|wont be available|will not be available|not coming|not available|out of station)\\b.*")) {
             return DisruptionType.LEAVE;
         }
-        if (lower.matches(".*\\b(unavailable|closed|occupied|blocked|booked|cancelled|canceled)\\b.*")) {
+        if (lower.matches(".*\\b(unavailable|unavailble|unavaible|closed|occupied|blocked|booked|cancelled|canceled)\\b.*")) {
             return DisruptionType.UNAVAILABLE;
         }
         return DisruptionType.UNKNOWN;
@@ -234,6 +238,45 @@ public class RuleBasedDisruptionParser {
             }
         }
         return matches;
+    }
+
+    private List<Resource> findFuzzyTeacherMatches(String lower, List<Resource> knownResources) {
+        List<Resource> matches = new ArrayList<>();
+        String[] words = lower.replaceAll("[^a-z0-9\\s]", " ").trim().split("\\s+");
+        Set<String> stopWords = Set.of("sir", "prof", "dr", "mr", "ms", "mrs", "is", "are", "on", "in",
+                "at", "to", "for", "the", "after", "post", "from", "between", "and", "today", "tday",
+                "tody", "leave", "leav", "absent", "absnt", "down", "room", "lab", "not", "available",
+                "unavailable", "class", "lecture", "maths", "math", "dsa", "dbms", "pcs", "pc", "will");
+
+        for (Resource r : knownResources) {
+            if (r.getType() != ResourceType.TEACHER) continue;
+            String target = r.getName().toLowerCase(Locale.ROOT);
+            int maxDist = target.length() >= 7 ? 2 : 1;
+            for (String w : words) {
+                if (w.length() < 4 || stopWords.contains(w)) continue;
+                int dist = levenshtein(w, target);
+                if (dist <= maxDist) {
+                    if (matches.stream().noneMatch(m -> m.getId().equals(r.getId()))) {
+                        matches.add(r);
+                    }
+                    break;
+                }
+            }
+        }
+        return matches;
+    }
+
+    private int levenshtein(String a, String b) {
+        int[][] dp = new int[a.length() + 1][b.length() + 1];
+        for (int i = 0; i <= a.length(); i++) dp[i][0] = i;
+        for (int j = 0; j <= b.length(); j++) dp[0][j] = j;
+        for (int i = 1; i <= a.length(); i++) {
+            for (int j = 1; j <= b.length(); j++) {
+                int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+                dp[i][j] = Math.min(Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1), dp[i - 1][j - 1] + cost);
+            }
+        }
+        return dp[a.length()][b.length()];
     }
 
     private String detectUnknownResourceMention(String text) {
